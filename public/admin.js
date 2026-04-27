@@ -346,13 +346,24 @@ function renderCastDevices(devices) {
 }
 
 function executeCast(device) {
+  var videoId = castVideoId;
   closeCastDialog();
   showToast('正在投屏到 ' + (device.name || '设备') + ' ...');
+
+  var castPayload = {
+    videoId: videoId,
+    device: {
+      location: device.location,
+      avTransportUrl: device.avTransportUrl,
+      name: device.name,
+      ip: device.ip
+    }
+  };
 
   fetch('/api/dmr/cast', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ device: device, videoId: castVideoId })
+    body: JSON.stringify(castPayload)
   })
     .then(function (r) { return r.json(); })
     .then(function (data) {

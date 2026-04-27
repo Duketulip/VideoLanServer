@@ -173,15 +173,21 @@ DMRManager.prototype.cast = function (device, videoUrl, videoName, callback) {
 
   var path = avtUrl;
 
-  var escapedUri = videoUrl.replace(/&/g, '&amp;');
-  var escapedMeta = ('<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" ' +
+  function xmlEscape(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  var escapedUri = xmlEscape(videoUrl);
+  var escapedName = xmlEscape(videoName || 'Video');
+
+  var didlMeta = '<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" ' +
     'xmlns:dc="http://purl.org/dc/elements/1.1/" ' +
     'xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/">' +
     '<item id="0" parentID="-1" restricted="1">' +
-    '<dc:title>' + (videoName || 'Video').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</dc:title>' +
+    '<dc:title>' + escapedName + '</dc:title>' +
     '<upnp:class>object.item.videoItem</upnp:class>' +
-    '<res protocolInfo="http-get:*:video/mp4:*" size="0">' + escapedUri + '</res>' +
-    '</item></DIDL-Lite>').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    '<res protocolInfo="http-get:*:video/*:*" size="*">' + escapedUri + '</res>' +
+    '</item></DIDL-Lite>';
 
   var setAVT = '<?xml version="1.0" encoding="utf-8"?>' +
     '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/">' +
@@ -189,7 +195,7 @@ DMRManager.prototype.cast = function (device, videoUrl, videoName, callback) {
     '<u:SetAVTransportURI xmlns:u="' + AVT_TYPE + '">' +
     '<InstanceID>0</InstanceID>' +
     '<CurrentURI>' + escapedUri + '</CurrentURI>' +
-    '<CurrentURIMetaData>' + escapedMeta + '</CurrentURIMetaData>' +
+    '<CurrentURIMetaData>' + didlMeta + '</CurrentURIMetaData>' +
     '</u:SetAVTransportURI>' +
     '</s:Body>' +
     '</s:Envelope>';

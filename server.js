@@ -101,7 +101,7 @@ app.post('/api/dmr/cast', function (req, res) {
   var device = req.body.device;
   var videoId = req.body.videoId;
 
-  if (!device || !videoId) {
+  if (!device || !device.location || !device.avTransportUrl || !videoId) {
     return res.status(400).json({ success: false, error: '参数不完整' });
   }
 
@@ -220,6 +220,8 @@ app.get('/video/:id', function (req, res) {
   const mimeType = cfg.videoMimeTypes[ext] || 'application/octet-stream';
   res.setHeader('Content-Type', mimeType);
   res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('transferMode.dlna.org', 'Streaming');
+  res.setHeader('contentFeatures.dlna.org', 'DLNA.ORG_OP=01;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000');
 
   res.sendFile(filePath);
 });
@@ -232,17 +234,44 @@ app.get('/api/info', function (req, res) {
 });
 
 function getLocalIP() {
-  const interfaces = os.networkInterfaces();
-  for (const name of Object.keys(interfaces)) {
-    const nets = interfaces[name];
+  var interfaces = os.networkInterfaces();
+  var preferred = null;
+  var fallback = null;
+
+  for (var name of Object.keys(interfaces)) {
+    var nets = interfaces[name];
     if (!nets) continue;
-    for (const net of nets) {
-      if (net.family === 'IPv4' && !net.internal) {
-        return net.address;
+
+    if (name.toLowerCase().indexOf('wlan') !== -1 ||
+        name.toLowerCase().indexOf('wi-fi') !== -1 ||
+        name.toLowerCase().indexOf('wifi') !== -1 ||
+        name.toLowerCase().indexOf('wireless') !== -1) {
+      for (var net of nets) {
+        if (net.family === 'IPv4' && !net.internal) {
+          preferred = net.address;
+        }
       }
     }
   }
-  return '127.0.0.1';
+
+  if (preferred) return preferred;
+
+  for (var name of Object.keys(interfaces)) {
+    var nets = interfaces[name];
+    if (!nets) continue;
+
+    for (var net of nets) {
+      if (net.family === 'IPv4' && !net.internal) {
+        if (net.address.startsWith('192.168.') ||
+            net.address.startsWith('10.')) {
+          return net.address;
+        }
+        fallback = net.address;
+      }
+    }
+  }
+
+  return fallback || '127.0.0.1';
 }
 
 function startServer() {
