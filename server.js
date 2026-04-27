@@ -4,6 +4,7 @@ const path = require('path');
 const os = require('os');
 const { loadConfig } = require('./config');
 const { createPlaylist } = require('./playlist');
+const { createDLNAServer } = require('./dlna');
 
 const app = express();
 const cfg = loadConfig();
@@ -198,40 +199,55 @@ function getLocalIP() {
 }
 
 function startServer() {
-  const localIP = getLocalIP();
-  const url = `http://${localIP}:${cfg.port}`;
+  var localIP = getLocalIP();
+  var url = 'http://' + localIP + ':' + cfg.port;
 
-  app.listen(cfg.port, '0.0.0.0', () => {
-    const divider = '='.repeat(50);
+  var server = app.listen(cfg.port, '0.0.0.0', function () {
+    var divider = '='.repeat(50);
 
     console.log('');
     console.log(divider);
-    console.log('  WiFi局域网电影点播服务器');
+    console.log('  WiFi\u5c40\u57df\u7f51\u7535\u5f71\u70b9\u64ad\u670d\u52a1\u5668');
     console.log(divider);
     console.log('');
-    console.log(`  监听地址: ${url}`);
+    console.log('  \u76d1\u542c\u5730\u5740: ' + url);
     console.log('');
-    console.log('  --- 观影用户 ---');
-    console.log('  打开上方地址即可观看已添加的影片');
+    console.log('  --- \u89c2\u5f71\u7528\u6237 ---');
+    console.log('  \u6253\u5f00\u4e0a\u65b9\u5730\u5740\u5373\u53ef\u89c2\u770b\u5df2\u6dfb\u52a0\u7684\u5f71\u7247');
     console.log('');
-    console.log('  --- 管理员 ---');
-    console.log('  打开 ' + url + '/admin.html 管理播放列表');
+    console.log('  --- \u7ba1\u7406\u5458 ---');
+    console.log('  \u6253\u5f00 ' + url + '/admin.html \u7ba1\u7406\u64ad\u653e\u5217\u8868');
     console.log('');
-    console.log('  请使用手机扫描下方二维码直接访问:');
+    console.log('  --- DLNA\u6295\u5c4f ---');
+    console.log('  \u667a\u80fd\u7535\u89c6\u548c\u5176\u4ed6\u8bbe\u5907\u5df2\u53ef\u901a\u8fc7 DLNA \u81ea\u52a8\u53d1\u73b0\u672c\u670d\u52a1\u5668');
+    console.log('  \u8bf7\u5728\u7535\u89c6\u7684\u201c\u9ad8\u6e05\u64ad\u653e\u5668\u201d\u6216 DLNA \u5ba2\u6237\u7aef\u4e2d\u67e5\u770b');
+    console.log('');
+    console.log('  \u8bf7\u4f7f\u7528\u624b\u673a\u626b\u63cf\u4e0b\u65b9\u4e8c\u7ef4\u7801\u76f4\u63a5\u8bbf\u95ee:');
     console.log('');
 
     try {
-      const qrcode = require('qrcode-terminal');
+      var qrcode = require('qrcode-terminal');
       qrcode.generate(url, { small: true });
-    } catch {
-      console.log(`  (二维码模块未加载，请手动访问 ${url})`);
+    } catch (e) {
+      console.log('  (\u4e8c\u7ef4\u7801\u6a21\u5757\u672a\u52a0\u8f7d\uff0c\u8bf7\u624b\u52a8\u8bbf\u95ee ' + url + ')');
     }
 
     console.log('');
     console.log(divider);
-    console.log('  按 Ctrl+C 停止服务');
+    console.log('  \u6309 Ctrl+C \u505c\u6b62\u670d\u52a1');
     console.log(divider);
     console.log('');
+
+    var dlna = createDLNAServer(server, app, cfg, playlist);
+    dlna.start();
+
+    process.on('SIGINT', function () {
+      console.log('\n  [\u5173\u95ed] DLNA \u6b63\u5728\u5411\u7f51\u7edc\u53d1\u9001\u79bb\u5f00\u901a\u77e5...');
+      dlna.stop();
+      server.close(function () {
+        process.exit(0);
+      });
+    });
   });
 }
 
