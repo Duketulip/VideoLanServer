@@ -1,0 +1,16 @@
+{
+  "name": "video-lan-server",
+  "version": "1.0.0",
+  "description": "WiFi局域网电影点播服务器 - 轻量级私人电影点播服务",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:example": "node server.js --dir ./movies --port 8080"
+  },
+  "keywords": ["video", "lan", "streaming", "movie", "express"],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.0",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>管理播放列表</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div class="header-left">
+        <a href="index.html" class="header-back-link">&#8592; 返回观影</a>
+        <h1 class="header-title">管理播放列表</h1>
+      </div>
+      <span class="header-count" id="playlistCount">0 部</span>
+    </div>
+  </header>
+
+  <main class="admin-layout">
+    <section class="admin-panel browser-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">文件浏览器</h2>
+      </div>
+      <div class="browser-nav" id="browserNav">
+        <span class="browser-path" id="currentPath">加载中...</span>
+      </div>
+      <div class="browser-toolbar">
+        <button class="btn btn-sm" id="btnGoUp" disabled>上级目录</button>
+        <button class="btn btn-sm btn-primary" id="btnAddAll">添加当前目录所有影片</button>
+      </div>
+      <div class="browser-content" id="browserContent">
+        <div class="loading">
+          <div class="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="admin-panel playlist-panel">
+      <div class="panel-header">
+        <h2 class="panel-title">播放列表</h2>
+      </div>
+      <div class="playlist-content" id="playlistContent">
+        <div class="loading">
+          <div class="loading-spinner"></div>
+          <p>加载中...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="telephone=no">
+  <title>播放影片</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="player-page">
+  <header class="player-header">
+    <button class="back-button" onclick="goBack()">
+      <span class="back-arrow">&#8592;</span>
+      <span>返回</span>
+    </button>
+    <span class="player-filename" id="fileName"></span>
+  </header>
+
+  <div class="video-container">
+    <video id="videoPlayer" controls playsinline preload="metadata"></video>
+  </div>
+
+  <div class="format-notice" id="formatNotice">
+    当前浏览器可能无法播放此格式，建议在电脑端观看或使用 MP4 格式
+  </div>
+
+  <script>
+    var params = new URLSearchParams(window.location.search);
+    var fileId = params.get('id');
+
+    if (!fileId) {
+      document.getElementById('formatNotice').textContent = '参数错误：未指定影片';
+      document.getElementById('formatNotice').classList.add('show');
+    } else {
+      var videoUrl = '/video/' + encodeURIComponent(fileId);
+      var video = document.getElementById('videoPlayer');
+      video.src = videoUrl;
+
+      fetch('/api/playlist')
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.success) {
+            for (var i = 0; i < data.files.length; i++) {
+              if (data.files[i].id === fileId) {
+                document.getElementById('fileName').textContent = data.files[i].name;
+                break;
+              }
+            }
+          }
+        })
+        .catch(function () {});
+
+      video.addEventListener('error', function () {
+        var notice = document.getElementById('formatNotice');
+        notice.classList.add('show');
+      });
+    }
+
+    function goBack() {
+      history.back();
+    }
+  </script>
+</body>
+</html>
