@@ -61,7 +61,10 @@ function renderPlaylist() {
     html += '<span>' + f.sizeFormatted + '</span>';
     html += '</div>';
     html += '</div>';
+    html += '<div class="playlist-item-actions">';
+    html += '<button class="btn btn-sm btn-cast" data-id="' + f.id + '" title="投屏到电视">&#128250; 投屏</button>';
     html += '<button class="btn btn-danger btn-sm playlist-remove-btn" data-id="' + f.id + '">移除</button>';
+    html += '</div>';
     html += '</li>';
   }
   html += '</ul>';
@@ -72,6 +75,14 @@ function renderPlaylist() {
     removeBtns[j].addEventListener('click', function (e) {
       var id = e.currentTarget.getAttribute('data-id');
       removeFromPlaylist(id);
+    });
+  }
+
+  var castBtns = playlistContent.querySelectorAll('.btn-cast');
+  for (var k = 0; k < castBtns.length; k++) {
+    castBtns[k].addEventListener('click', function (e) {
+      var id = e.currentTarget.getAttribute('data-id');
+      openCastDialog(id);
     });
   }
 }
@@ -269,3 +280,96 @@ function addAllFromDir(dirPath) {
 
 browse('');
 loadPlaylist();
+
+var castVideoId = null;
+var castDialog = document.getElementById('castDialog');
+var castDialogBody = document.getElementById('castDialogBody');
+var castScanning = document.getElementById('castScanning');
+var castNoDevices = document.getElementById('castNoDevices');
+var castDeviceList = document.getElementById('castDeviceList');
+
+function openCastDialog(videoId) {
+  castVideoId = videoId;
+  castDialog.style.display = '';
+  startCastScan();
+}
+
+function closeCastDialog() {
+  castDialog.style.display = 'none';
+  castVideoId = null;
+}
+
+function startCastScan() {
+  castScanning.style.display = '';
+  castNoDevices.style.display = 'none';
+  castDeviceList.style.display = 'none';
+  castDeviceList.innerHTML = '';
+
+  fetch('/api/dmr/scan')
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      castScanning.style.display = 'none';
+      if (data.success && data.devices.length > 0) {
+        renderCastDevices(data.devices);
+      } else {
+        castNoDevices.style.display = '';
+      }
+    })
+    .catch(function () {
+      castScanning.style.display = 'none';
+      castNoDevices.style.display = '';
+    });
+}
+
+function renderCastDevices(devices) {
+  castDeviceList.style.display = '';
+  var html = '';
+  for (var i = 0; i < devices.length; i++) {
+    var d = devices[i];
+    html += '<div class="cast-device-item" data-index="' + i + '">';
+    html += '<span class="cast-device-icon">&#128250;</span>';
+    html += '<div class="cast-device-info">';
+    html += '<div class="cast-device-name">' + escapeHtml(d.name || '未知设备') + '</div>';
+    html += '<div class="cast-device-ip">' + escapeHtml(d.ip || '') + '</div>';
+    html += '</div>';
+    html += '</div>';
+  }
+  castDeviceList.innerHTML = html;
+
+  var items = castDeviceList.querySelectorAll('.cast-device-item');
+  for (var j = 0; j < items.length; j++) {
+    items[j].addEventListener('click', function (e) {
+      var index = parseInt(e.currentTarget.getAttribute('data-index'), 10);
+      executeCast(devices[index]);
+    });
+  }
+}
+
+function executeCast(device) {
+  closeCastDialog();
+  showToast('正在投屏到 ' + (device.name || '设备') + ' ...');
+
+  fetch('/api/dmr/cast', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ device: device, videoId: castVideoId })
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (data.success) {
+        showToast('投屏成功！请在电视上查看');
+      } else {
+        showToast(data.error || '投屏失败', true);
+      }
+    })
+    .catch(function () {
+      showToast('投屏请求失败', true);
+    });
+}
+
+document.getElementById('castDialogClose').addEventListener('click', closeCastDialog);
+document.getElementById('castCancelBtn').addEventListener('click', closeCastDialog);
+document.getElementById('castRefreshBtn').addEventListener('click', startCastScan);
+castDialog.addEventListener('click', function (e) {
+  if (e.target === castDialog) closeCastDialog();
+});

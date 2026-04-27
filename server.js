@@ -5,10 +5,12 @@ const os = require('os');
 const { loadConfig } = require('./config');
 const { createPlaylist } = require('./playlist');
 const { createDLNAServer } = require('./dlna');
+const { createDMRManager } = require('./dmr');
 
 const app = express();
 const cfg = loadConfig();
 const playlist = createPlaylist(cfg.dataDir);
+const dmr = createDMRManager();
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -76,6 +78,51 @@ app.post('/api/playlist/remove', function (req, res) {
   }
 
   res.json({ success: true });
+});
+
+app.get('/api/dmr/scan', function (req, res) {
+  dmr.scan(function (err, devices) {
+    if (err) {
+      return res.status(500).json({ success: false, error: err.message });
+    }
+    if (devices.length === 0) {
+      return res.json({ success: true, devices: [] });
+    }
+    dmr.resolveAll(devices, function (err2, resolved) {
+      if (err2) {
+        return res.status(500).json({ success: false, error: err2.message });
+      }
+      res.json({ success: true, devices: resolved });
+    });
+  });
+});
+
+app.post('/api/dmr/cast', function (req, res) {
+  var device = req.body.device;
+  var videoId = req.body.videoId;
+
+  if (!device || !videoId) {
+    return res.status(400).json({ success: false, error: '参数不完整' });
+  }
+
+  var entry = playlist.getById(videoId);
+  if (!entry) {
+    return res.status(404).json({ success: false, error: '影片未找到' });
+  }
+
+  if (!fs.existsSync(entry.path)) {
+    return res.status(404).json({ success: false, error: '文件不存在' });
+  }
+
+  var localIP = getLocalIP();
+  var videoUrl = 'http://' + localIP + ':' + cfg.port + '/video/' + entry.id;
+
+  dmr.cast(device, videoUrl, entry.name, function (err, result) {
+    if (err) {
+      return res.status(500).json({ success: false, error: '投屏失败: ' + err.message });
+    }
+    res.json({ success: true, message: '投屏成功', result: result });
+  });
 });
 
 app.get('/api/browse', function (req, res) {

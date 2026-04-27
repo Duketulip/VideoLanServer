@@ -53,6 +53,30 @@
 
   <div class="toast" id="toast"></div>
 
+  <div class="cast-dialog-overlay" id="castDialog" style="display:none">
+    <div class="cast-dialog">
+      <div class="cast-dialog-header">
+        <h3>选择投屏设备</h3>
+        <button class="cast-dialog-close" id="castDialogClose">&times;</button>
+      </div>
+      <div class="cast-dialog-body" id="castDialogBody">
+        <div class="cast-scanning" id="castScanning">
+          <div class="loading-spinner" style="width:24px;height:24px;margin:0 auto var(--spacing-md)"></div>
+          <p>正在搜索局域网内的投屏设备...</p>
+        </div>
+        <div class="cast-no-devices" id="castNoDevices" style="display:none">
+          <p>未发现可投屏设备</p>
+          <p style="font-size:0.8125rem;color:var(--color-text-secondary);margin-top:var(--spacing-sm)">请确认电视已开机并在同一网络</p>
+        </div>
+        <div class="cast-device-list" id="castDeviceList" style="display:none"></div>
+      </div>
+      <div class="cast-dialog-footer">
+        <button class="btn btn-sm" id="castRefreshBtn">重新搜索</button>
+        <button class="btn btn-sm" id="castCancelBtn">取消</button>
+      </div>
+    </div>
+  </div>
+
   <script src="admin.js"></script>
 </body>
 </html>
